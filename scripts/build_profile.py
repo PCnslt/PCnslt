@@ -162,10 +162,14 @@ def polar(cx, cy, r, turn):
     return cx + r * math.cos(angle), cy + r * math.sin(angle)
 
 
-def svg(w, h, title, body, bg, radius=18, style=""):
+def svg(w, h, title, body, t, style="", panel=True):
+    """An image with a see-through background, on a faint glass panel if asked."""
     css = f"<style>{style}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>" if style else ""
+    glass = (f'<defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{t["low"]}" stop-opacity=".26"/>'
+             f'<stop offset=".55" stop-color="{t["low"]}" stop-opacity=".07"/><stop offset="1" stop-color="{t["high"]}" stop-opacity=".12"/></linearGradient></defs>'
+             f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="16" fill="url(#glass)" stroke="{t["low"]}" stroke-opacity=".35"/>') if panel else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img">'
-            f'<title>{title}</title>{css}<rect width="{w}" height="{h}" rx="{radius}" fill="{bg}"/>{body}</svg>\n')
+            f'<title>{title}</title>{css}{glass}{body}</svg>\n')
 
 
 # ---------- hero: one ray for each day of the past year ----------
@@ -215,9 +219,9 @@ def year_ring(data, t, cx, cy, inner, reach):
         day = dt.date.fromisoformat(date)
         if day.day == 15:
             x, y = polar(cx, cy, inner + reach + 24, (i + 0.5) / n_days)
-            out.append(text(day.strftime("%b"), x, y + 6, 18, t["mute"], anchor="middle"))
-    out.append(text(f'{data["total"]:,}', cx, cy + 6, inner * 0.46, t["ink"], "Display", "middle"))
-    out.append(text("contributions", cx, cy + 32, 18, t["ink"], anchor="middle"))
+            out.append(text(day.strftime("%b"), x, y + 5, 16, t["mute"], anchor="middle"))
+    out.append(text(f'{data["total"]:,}', cx, cy + 5, inner * 0.34, t["ink"], "Display", "middle"))
+    out.append(text("contributions", cx, cy + 29, 16, t["mute"], anchor="middle"))
     return "".join(out)
 
 
@@ -243,17 +247,54 @@ def updated(data):
     return f"Updated {when:%B} {when.day}, {when:%I:%M %p} Eastern".replace(" 0", " ")
 
 
+def backdrop(t, w, h, cx, cy, size):
+    """The turning squares and hexagon from the profile picture, with drifting stars."""
+    out = []
+    for i in range(70):
+        x, y = (i * 0.61803 % 1) * w, (i * 0.75488 % 1) * h
+        if (y < 150 if w == 600 else x < 520 and 130 < y < 430):
+            continue  # keep stars off the text
+        out.append(f'<circle class="star" style="animation-delay:{-(i * 0.37 % 5):.2f}s" cx="{x:.0f}" cy="{y:.0f}" r="{1 + i % 3 * 0.6:.1f}" fill="{t["high"]}"/>')
+    spin = f'style="transform-origin:{cx}px {cy}px"'
+
+    def polygon(sides, r, offset):
+        return "L".join("{:.1f} {:.1f}".format(*polar(cx, cy, r, offset + i / sides)) for i in range(sides))
+
+    line = f'fill="none" stroke="{t["high"]}" stroke-width="1.4"'
+    out.append(f'<g class="slow" {spin}><path {line} stroke-opacity=".34" d="M{polygon(4, size, 0.125)}Z"/>'
+               f'<path {line} stroke-opacity=".22" d="M{polygon(4, size * 0.86, 0)}Z"/></g>')
+    nodes = "".join('<circle cx="{:.1f}" cy="{:.1f}" r="5" fill="{}"/>'.format(*polar(cx, cy, size * 0.96, i / 6), t["high"]) for i in range(6))
+    out.append(f'<g class="back" {spin}><path {line} stroke-opacity=".3" d="M{polygon(6, size * 0.96, 0)}Z"/>'
+               f'<path {line} stroke-opacity=".14" d="M{polygon(3, size * 0.96, 0)}ZM{polygon(3, size * 0.96, 0.5)}Z"/><g opacity=".7">{nodes}</g></g>')
+    return "".join(out)
+
+
+def wave(t, w, y, height, name="flow"):
+    """See-through waves that slide sideways without a visible join."""
+    out = []
+    for i, (length, colour, opacity) in enumerate(((w / 2, t["low"], 0.28), (w / 3, t["high"], 0.16), (w / 4, t["high"], 0.10))):
+        points = "L".join(f"{x} {y + i * 12 + (height / 2 - i * 5) * math.sin(2 * math.pi * x / length + i * 2):.1f}" for x in range(0, 2 * w + 1, 12))
+        out.append(f'<path class="{name}" style="animation-duration:{11 + i * 5}s" fill="{colour}" fill-opacity="{opacity}" d="M{points}V{y + height + 60}H0Z"/>')
+    return "".join(out)
+
+
+FLOW = ".flow{animation:v 12s linear infinite}@keyframes v{to{transform:translateX(-50%)}}.flow{transform-box:fill-box}"
+SPACE = (".slow{animation:t 60s linear infinite}.back{animation:t 80s linear infinite reverse}"
+         ".star{animation:y 5s ease-in-out infinite alternate}@keyframes y{from{opacity:.1}to{opacity:.75}}")
+
+
 def hero(data, t, narrow):
     title = f'Shawn R. {data["total"]:,} contributions in the past year, drawn as one ray for each day.'
+    style = HERO_STYLE + SPACE
     if narrow:
-        body = (text("Shawn R.", 38, 108, 88, t["ink"], "Display") + text("I build", 42, 172, 30, t["ink"])
-                + words(41, 218, 42, t["high"]) + year_ring(data, t, 300, 510, 118, 128)
-                + text(updated(data), 300, 822, 20, t["mute"], anchor="middle"))
-        return svg(600, 850, title, body, t["bg"], 22, HERO_STYLE)
-    body = (text("Shawn R.", 54, 178, 104, t["ink"], "Display") + text("I build", 60, 250, 32, t["ink"])
-            + words(58, 304, 48, t["high"]) + wrap(INTRO, 60, 372, 22, t["mute"], 470, 31)
-            + text(updated(data), 60, 500, 18, t["mute"]) + year_ring(data, t, 910, 280, 112, 122))
-    return svg(1200, 560, title, body, t["bg"], 24, HERO_STYLE)
+        body = (backdrop(t, 600, 760, 300, 440, 292) + text("Shawn R.", 36, 74, 54, t["ink"], "Display")
+                + text("I build", 38, 118, 25, t["mute"]) + words(118, 118, 27, t["high"])
+                + year_ring(data, t, 300, 440, 112, 118) + text(updated(data), 300, 744, 19, t["mute"], anchor="middle"))
+        return svg(600, 760, title, body, t, style, panel=False)
+    body = (backdrop(t, 1200, 560, 880, 280, 272) + text("Shawn R.", 40, 214, 68, t["ink"], "Display")
+            + text("I build", 44, 268, 27, t["mute"]) + words(130, 268, 29, t["high"]) + wrap(INTRO, 44, 318, 19, t["mute"], 440, 28)
+            + text(updated(data), 44, 410, 16, t["mute"]) + year_ring(data, t, 880, 280, 104, 116))
+    return svg(1200, 560, title, body, t, style, panel=False)
 
 
 # ---------- stack-radar: every release of the past 30 days as a blip ----------
@@ -265,8 +306,8 @@ def radar(data, t, narrow):
     figures = [(week, "releases in the past 7 days"), (r["watched"], "tools watched"),
                (r["summaries"], "releases summarized by AI"), (r["commits"], "commits so far")]
     title = "stack-radar: " + "; ".join(f"{n} {label}" for n, label in figures) + "."
-    w, h = (600, 1190) if narrow else (1200, 600)
-    cx, cy, R = (300, 330, 200) if narrow else (330, 300, 208)
+    w, h = (600, 970) if narrow else (1200, 536)
+    cx, cy, R = (300, 262, 196) if narrow else (320, 268, 206)
     out = [beam(cx, cy, R, "b"), f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="{t["high"]}" fill-opacity=".38" mask="url(#b)"/>']
     for days_ago in (10, 20, 30):
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{R * days_ago / 30:.0f}" fill="none" stroke="{t["line"]}" stroke-width="1.5"/>')
@@ -277,7 +318,7 @@ def radar(data, t, narrow):
         out.append(f'<path stroke="{t["line"]}" stroke-width="1.5" d="M{cx} {cy}L{x:.1f} {y:.1f}"/>')
         x, y = polar(cx, cy, R + 22, (i + 0.5) * sector)
         side = "middle" if abs(x - cx) < 60 else "start" if x > cx else "end"
-        out.append(text(short.get(topic, topic), x, y + 6, 19, t["ink"], anchor=side))
+        out.append(text(short.get(topic, topic), x, y + 6, 17, t["mute"], anchor=side))
         mine = [d for d, name, *_ in r["releases"] if name == topic]
         for k, date in enumerate(mine):
             age = max(0, (today - dt.date.fromisoformat(date)).days)
@@ -285,60 +326,79 @@ def radar(data, t, narrow):
             x, y = polar(cx, cy, 16 + (R - 24) * min(age, 30) / 30, turn)
             colour = t["peak"] if age <= 7 else t["high"]
             out.append(f'<circle class="blip" style="animation-delay:{9 * turn - 9:.2f}s" cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{colour}"/>')
-    left, top = (40, 640) if narrow else (680, 108)
+    left, top = (40, 558) if narrow else (690, 96)
     step = 270 if narrow else 250
     for i, (number, label) in enumerate(figures):
-        x, y = left + step * (i % 2), top + 128 * (i // 2)
-        out.append(text(f"{number:,}", x, y, 58, t["ink"], "Display") + wrap(label, x + 2, y + 32, 20, t["mute"], 215, 25))
-    top += 272
-    out.append(text("Latest releases", left, top, 24, t["ink"], "Bold"))
+        x, y = left + step * (i % 2), top + 92 * (i // 2)
+        out.append(text(f"{number:,}", x, y, 38, t["ink"], "Bold") + text(label, x + 1, y + 27, 17, t["mute"]))
+    top += 204
+    out.append(text("Latest releases", left, top, 19, t["ink"], "Bold"))
     for i, (date, _, name, version) in enumerate(r["releases"][:5]):
-        y = top + 42 + i * 36
+        y = top + 38 + i * 34
         day = dt.date.fromisoformat(date)
-        out.append(f'<g class="row" style="animation-delay:{i * 1.2}s">' + text(name, left, y, 20, t["ink"])
-                   + text(version, w - (130 if narrow else 146), y, 20, t["mute"], anchor="end") + text(f"{day:%b} {day.day}", w - (40 if narrow else 56), y, 20, t["mute"], anchor="end") + "</g>")
+        out.append(f'<g class="row" style="animation-delay:{i * 1.2}s">' + text(name, left, y, 17, t["ink"])
+                   + text(version, w - (130 if narrow else 146), y, 17, t["mute"], anchor="end") + text(f"{day:%b} {day.day}", w - (40 if narrow else 56), y, 17, t["mute"], anchor="end") + "</g>")
     style = (TURN + ".blip{transform-box:fill-box;transform-origin:center;animation:l 9s linear infinite}"
              "@keyframes l{0%{opacity:1;transform:scale(1.9)}22%{opacity:.8;transform:none}100%{opacity:.38;transform:none}}"
              ".row{animation:r 6s ease-in-out infinite}@keyframes r{0%,24%,100%{opacity:1}12%{opacity:.35}}")
-    return svg(w, h, title, "".join(out), t["bg"], 24, style)
+    return svg(w, h, title, "".join(out), t, style)
 
 
-# ---------- the numbers ----------
+# ---------- the year as a skyline, one tower for each day ----------
 
-BARS = (".bar{transform-box:fill-box;transform-origin:left;animation:b 7s cubic-bezier(.2,.7,.2,1) infinite backwards}"
-        "@keyframes b{0%{transform:scaleX(.02)}16%,94%{transform:none}100%{transform:scaleX(.02)}}")
-
-
-def stats(data, t, narrow):
+def skyline(data, t, narrow):
     days = data["days"]
     peak_date, peak = max(days, key=lambda d: d[1])
     busiest = dt.date.fromisoformat(peak_date)
-    figures = [
-        (str(sum(1 for _, n in days if n)), "days with a contribution"),
-        (f"{peak:,}", f"on the busiest day, {busiest:%B} {busiest.day}"),
-        (f"{sum(n for _, n in days[-7:]):,}", "in the past 7 days"),
-        (str(data["repos"]), "public repositories"),
-    ]
+    figures = [(str(sum(1 for _, n in days if n)), "days with a contribution"),
+               (f"{sum(n for _, n in days[-7:]):,}", "in the past 7 days"),
+               (f"{peak:,}", f"on the busiest day, {busiest:%b} {busiest.day}"), (str(data["repos"]), "public repositories")]
     ranked = sorted(data["languages"].items(), key=lambda kv: (-kv[1], kv[0]))[:6]
     title = ("Past year: " + "; ".join(f"{a} {b}" for a, b in figures)
              + ". Repositories by main language: " + ", ".join(f"{k} {v}" for k, v in ranked) + ".")
-    w, h = (600, 850) if narrow else (1200, 440)
-    out = []
+    if narrow:
+        days = days[-26 * 7:]
+    w, h = (600, 900) if narrow else (1200, 640)
+    a, b, x0, y0, tall = (17, 8, 130, 300, 110) if narrow else (18.4, 6.6, 150, 150, 130)
+    first = dt.date.fromisoformat(days[0][0])
+    shift = (first.weekday() + 1) % 7
+    weeks, months = {}, []
+    for i, (date, n) in enumerate(days):
+        week, row = divmod(i + shift, 7)
+        share = math.log1p(n) / math.log1p(peak)
+        x, y, up = x0 + (week - row) * a, y0 + (week + row) * b, 2 + tall * share
+        ga, gb = a * 0.86, b * 0.86
+        top = t["peak"] if date == peak_date else mix(t["low"], t["high"], share) if n else t["low"]
+        faces = ((0.95, f"M{x:.1f} {y - gb - up:.1f}l{ga:.1f} {gb:.1f}l{-ga:.1f} {gb:.1f}l{-ga:.1f} {-gb:.1f}Z"),
+                 (0.5, f"M{x - ga:.1f} {y - up:.1f}l{ga:.1f} {gb:.1f}v{up:.1f}l{-ga:.1f} {-gb:.1f}Z"),
+                 (0.3, f"M{x + ga:.1f} {y - up:.1f}l{-ga:.1f} {gb:.1f}v{up:.1f}l{ga:.1f} {-gb:.1f}Z"))
+        weeks.setdefault(week, []).append("".join(
+            f'<path fill="{top}" fill-opacity="{o if n else o * 0.28:.2f}" d="{d}"/>' for o, d in (faces if n else faces[:1])))
+        if date.endswith("-15"):
+            months.append(text(f"{dt.date.fromisoformat(date):%b}", x0 + (week - 7.6) * a, y0 + (week + 7.6) * b + 12, 15, t["mute"], anchor="end"))
+    out = [f'<g class="rise" style="animation-delay:{week * 0.09:.2f}s">{"".join(towers)}</g>' for week, towers in weeks.items()] + months
     for i, (number, label) in enumerate(figures):
-        x, y = (40 + 270 * (i % 2), 90 + 150 * (i // 2)) if narrow else (56 + 280 * (i % 2), 130 + 166 * (i // 2))
-        out.append(text(number, x, y, 58 if narrow else 66, t["ink"], "Display"))
-        out.append(wrap(label, x + 2, y + 34, 21, t["mute"], 230, 26))
-    left, top, right = (40, 400, 560) if narrow else (660, 92, 1144)
-    out.append(text("Repositories by main language", left, top, 24, t["ink"], "Bold"))
-    bar_x = left + 190
+        x, y = (36 + 280 * (i % 2), 62 + 84 * (i // 2)) if narrow else (640 + 270 * (i % 2), 62 + 84 * (i // 2))
+        out.append(text(number, x, y, 36, t["ink"], "Bold") + text(label, x + 1, y + 26, 17, t["mute"]))
+    left, top, longest = (36, 716, 330) if narrow else (44, 456, 190)
+    out.append(text("Repositories by main language", left, top - 16, 17, t["ink"], "Bold"))
     for i, (name, count) in enumerate(ranked):
-        y = top + 48 + i * (62 if narrow else 48)
-        length = (right - 40 - bar_x) * count / ranked[0][1]
-        out.append(text(name, left, y + 7, 20, t["mute"]))
-        out.append(f'<path class="bar" style="animation-delay:{i * 0.25}s" fill="{t["low"] if t is THEMES["dark"] else t["high"]}" '
-                   f'd="M{bar_x} {y - 9}h{length - 4:.1f}a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H{bar_x}z"/>')
-        out.append(text(str(count), bar_x + length + 12, y + 7, 20, t["ink"], "Bold"))
-    return svg(w, h, title, "".join(out), t["bg"], 24, BARS)
+        y = top + 12 + i * 27
+        length = longest * count / ranked[0][1]
+        out.append(text(name, left, y + 5, 16, t["mute"]))
+        out.append(f'<rect class="bar" style="animation-delay:{i * 0.25}s" x="{left + 150}" y="{y - 5}" width="{length:.1f}" height="10" rx="3" '
+                   f'fill="{t["high"]}" fill-opacity=".7"/>' + text(str(count), left + 160 + length, y + 5, 16, t["ink"], "Bold"))
+    style = (".rise{animation:q 5s ease-in-out infinite}@keyframes q{0%,26%,100%{transform:none}13%{transform:translateY(-13px)}}"
+             ".bar{transform-box:fill-box;transform-origin:left;animation:b 7s cubic-bezier(.2,.7,.2,1) infinite backwards}"
+             "@keyframes b{0%{transform:scaleX(.02)}16%,94%{transform:none}100%{transform:scaleX(.02)}}")
+    return svg(w, h, title, "".join(out), t, style)
+
+
+def footer(_, t, narrow):
+    w = 600 if narrow else 1200
+    return svg(w, 110, "Waves", f'<defs><linearGradient id="f" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff"/>'
+               f'<stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fade"><rect width="{w}" height="110" fill="url(#f)"/></mask></defs>'
+               f'<g mask="url(#fade)">{wave(t, w, 40, 50)}</g>', t, FLOW, panel=False)
 
 
 # ---------- tools ----------
@@ -352,12 +412,12 @@ def tools(_, t, narrow):
     step = (w - 40) / per_row
     out = []
     for i, (slug, label) in enumerate(TOOLS):
-        x, y = 20 + step * (i % per_row + 0.5), 40 + 140 * (i // per_row)
+        x, y = 20 + step * (i % per_row + 0.5), 24 + 116 * (i // per_row)
         d = re.search(r' d="([^"]+)"', (ASSETS / "icons" / f"{slug}.svg").read_text()).group(1)
-        out.append(f'<g class="hop" style="animation-delay:{i * 0.22:.2f}s"><path transform="translate({x - 24:.1f} {y})scale(2)" fill="{t["high"]}" d="{d}"/></g>')
-        out.append(text(label, x, y + 82, 18, t["ink"], anchor="middle"))
-    return svg(w, 300 if narrow else 160, "Tools: " + ", ".join(l for _, l in TOOLS), "".join(out), t["bg"], 24,
-               ".hop{animation:h 4s ease-in-out infinite}@keyframes h{0%,24%,100%{transform:none}12%{transform:translateY(-12px)}}")
+        out.append(f'<g class="hop" style="animation-delay:{i * 0.22:.2f}s"><path transform="translate({x - 20:.1f} {y})scale(1.66)" fill="{t["high"]}" fill-opacity=".85" d="{d}"/></g>')
+        out.append(text(label, x, y + 68, 16, t["mute"], anchor="middle"))
+    return svg(w, 232 if narrow else 112, "Tools: " + ", ".join(l for _, l in TOOLS), "".join(out), t,
+               ".hop{animation:h 4s ease-in-out infinite}@keyframes h{0%,24%,100%{transform:none}12%{transform:translateY(-10px)}}", panel=False)
 
 
 # ---------- project cards: each picture shows how that project works ----------
@@ -394,8 +454,8 @@ def art_market_data(t):
         x = at(hour + 17 / 60)
         out.append(f'<path stroke="{t["high"]}" stroke-width="4" stroke-linecap="round" d="M{x:.1f} 112V{112 - height + 9}"/>'
                    f'<circle class="hit" style="animation-delay:{hour / 3 - 8:.2f}s" cx="{x:.1f}" cy="{112 - height}" r="7" fill="{t["peak"]}"/>')
-        out.append(text(label, x, 140, 15, t["ink"], "Bold", "middle"))
-    out.append(text("UTC", 30, 140, 15, t["mute"]))
+        out.append(text(label, x, 140, 13, t["ink"], "Bold", "middle"))
+    out.append(text("UTC", 30, 140, 13, t["mute"]))
     out.append(f'<g class="day"><path stroke="{t["ink"]}" stroke-width="2" d="M30 22V112"/><circle cx="30" cy="112" r="5" fill="{t["ink"]}"/></g>')
     return "".join(out)
 
@@ -431,14 +491,14 @@ def art_markets(t):
     out = []
     for i, name in enumerate(("Futures", "Stocks", "Options", "Crypto")):
         y = 34 + i * 32
-        out.append(text(name, 28, y + 5, 15, t["mute"]))
+        out.append(text(name, 28, y + 5, 13, t["mute"]))
         out.append(f'<path fill="none" stroke="{mix(t["low"], t["high"], i / 3)}" stroke-width="3" d="M98 {y}H150C220 {y} 220 82 288 82"/>'
                    f'<path class="pulse" style="animation-delay:{-i * 0.7:.1f}s" fill="none" stroke="{t["ink"]}" stroke-width="4" stroke-linecap="round" '
                    f'pathLength="100" stroke-dasharray="8 92" d="M98 {y}H150C220 {y} 220 82 288 82"/>')
     return "".join(out) + (f'<path stroke="{t["peak"]}" stroke-width="3" d="M288 82H392"/>'
                            f'<path class="pulse" stroke="{t["ink"]}" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="14 86" d="M328 82H392"/>'
                            f'<rect x="272" y="54" width="56" height="56" rx="10" fill="{t["raised"]}" stroke="{t["high"]}" stroke-width="3"/>'
-                           + text("Engine", 300, 132, 15, t["ink"], "Bold", "middle"))
+                           + text("Engine", 300, 132, 13, t["ink"], "Bold", "middle"))
 
 
 def art_layers(t):
@@ -447,8 +507,8 @@ def art_layers(t):
     for i, name in enumerate(("Repositories", "Services", "Controllers")):
         y = 112 - i * 34
         fill = mix(t["raised"], t["high"], (0.12, 0.42, 0.85)[i])
-        out.append(f'<path class="lift" style="animation-delay:{(2 - i) * 0.45:.2f}s" fill="{fill}" stroke="{t["bg"]}" stroke-width="3" stroke-linejoin="round" d="M140 {y - 32}L240 {y}L140 {y + 32}L40 {y}Z"/>')
-        out.append(f'<path stroke="{t["line"]}" stroke-width="2" d="M244 {y}H276"/>' + text(name, 286, y + 5, 15, t["ink"]))
+        out.append(f'<path class="lift" style="animation-delay:{(2 - i) * 0.45:.2f}s" fill="{fill}" fill-opacity=".62" stroke="{t["high"]}" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round" d="M140 {y - 32}L240 {y}L140 {y + 32}L40 {y}Z"/>')
+        out.append(f'<path stroke="{t["line"]}" stroke-width="2" d="M244 {y}H276"/>' + text(name, 286, y + 5, 13, t["ink"]))
     return "".join(out)
 
 
@@ -480,8 +540,8 @@ def card(name, t):
     title, line, art = CARDS[name]
     body = (f'<clipPath id="c"><path d="M0 14A14 14 0 0 1 14 0H406A14 14 0 0 1 420 14V158H0Z"/></clipPath>'
             f'<g clip-path="url(#c)">{art(t)}</g>'
-            + text(title, 24, 192, 21, t["ink"], "Bold") + wrap(line, 24, 218, 16, t["mute"], 372, 21))
-    return svg(420, 256, f"{title}: {line}", body, t["bg"], 14, CARD_STYLE.get(name, ""))
+            + text(title, 24, 186, 16.5, t["ink"], "Bold") + wrap(line, 24, 208, 13.5, t["mute"], 340, 18))
+    return svg(420, 244, f"{title}: {line}", body, t, CARD_STYLE.get(name, ""))
 
 
 def main():
@@ -490,7 +550,7 @@ def main():
     data = json.loads(DATA.read_text())
     BUILD.mkdir(exist_ok=True)
     for mode, t in THEMES.items():
-        for name, draw in (("hero", hero), ("radar", radar), ("stats", stats), ("tools", tools)):
+        for name, draw in (("hero", hero), ("radar", radar), ("skyline", skyline), ("tools", tools), ("footer", footer)):
             (BUILD / f"{name}-{mode}.svg").write_text(draw(data, t, False))
             (BUILD / f"{name}-narrow-{mode}.svg").write_text(draw(data, t, True))
         for name in CARDS:
