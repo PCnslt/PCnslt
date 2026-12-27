@@ -1,83 +1,43 @@
-<!-- Profile README for PCnslt -->
-<a href="https://github.com/PCnslt">
-  <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0b1120,50:1e3a8a,100:06b6d4&height=200&section=header&text=Shawn%20Rahman&fontColor=ffffff&fontSize=64&fontAlignY=38&desc=Engineer%20%C2%B7%20Builder%20%C2%B7%20Tinkerer&descSize=20&descAlignY=60&animation=fadeIn" alt="header"/>
-</a>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/hero-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/hero-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+  <img width="100%" src="assets/hero-light.svg" alt="Shawn Rahman. I build trading systems, data pipelines and automation. My past year of GitHub contributions, drawn as one ray for each day.">
+</picture>
 
-<div align="center">
+<sub>Each ray is one day of the past year, clockwise from the top. Longer rays mean more contributions, on a log scale, and the orange one is the busiest day.</sub>
 
-<a href="https://github.com/PCnslt">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=22&pause=1000&color=06B6D4&center=true&vCenter=true&width=640&lines=SDET+leveling+up+into+a+Java+Developer;I+build+trading+bots%2C+data+pipelines+%26+automation;Exploring+AI+%E2%80%A2+AWS+%E2%80%A2+Robotics+%E2%80%A2+Drones" alt="typing"/>
-</a>
+I'm a software engineer with a testing background, and I learn by building things end to end. That is why there are so many repos here. Outside of Java I'm exploring AI, AWS, robotics and drones.
 
-<br/>
+**[See my portfolio](https://pcnslt.github.io/my-portfolio/)** or **[watch the space station live](https://pcnslt.github.io/International-Space-Station-Tracker/)**
 
-[![Portfolio](https://img.shields.io/badge/Portfolio-1e293b?style=for-the-badge&logo=githubpages&logoColor=06b6d4)](https://pcnslt.github.io/my-portfolio/)
-[![Profile Views](https://komarev.com/ghpvc/?username=PCnslt&style=for-the-badge&color=06b6d4&label=PROFILE+VIEWS)](https://github.com/PCnslt)
+### What I've built
 
-</div>
+<p align="center">
+<a href="https://github.com/PCnslt/International-Space-Station-Tracker"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-iss-tracker-dark.svg"><img width="420" src="assets/card-iss-tracker-light.svg" alt="ISS live tracker: live map of the space station, refreshed every 2 seconds"></picture></a>
+<a href="https://github.com/PCnslt/stock-market-data"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-stock-market-data-dark.svg"><img width="420" src="assets/card-stock-market-data-light.svg" alt="stock-market-data: collects market data three times each weekday with GitHub Actions"></picture></a>
+<a href="https://github.com/PCnslt/odte-spy-bot"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-odte-spy-bot-dark.svg"><img width="420" src="assets/card-odte-spy-bot-light.svg" alt="odte-spy-bot: backtests and paper-trades same-day SPY options"></picture></a>
+<a href="https://github.com/PCnslt/trading-system"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-trading-system-dark.svg"><img width="420" src="assets/card-trading-system-light.svg" alt="trading-system: one automated engine being built for four markets"></picture></a>
+<a href="https://github.com/PCnslt/trading-system-backend"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-trading-system-backend-dark.svg"><img width="420" src="assets/card-trading-system-backend-light.svg" alt="trading-system-backend: Java and Spring Boot service behind the trading dashboard"></picture></a>
+<a href="https://github.com/PCnslt/openclaw-trading-system"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-openclaw-dark.svg"><img width="420" src="assets/card-openclaw-light.svg" alt="openclaw-trading-system: ranks likely top gainers, then learns from the result"></picture></a>
+</p>
 
----
+### What I build with
 
-### 👋 About
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/tools-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/tools-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/tools-dark.svg">
+  <img width="100%" src="assets/tools-light.svg" alt="Java, Spring Boot, Python, Pandas, TypeScript, Angular, Docker, GitHub Actions">
+</picture>
 
-> Software engineer with a testing background, leveling up as a **Java developer** — and a relentless tinkerer who ships side projects for the fun of it.
+### My year in numbers
 
-- 🌱 **Now** — growing into Java / Spring Boot development
-- 🤖 **Building** — trading bots, market-data pipelines & automation tools
-- 🛰️ **Tinkering with** — AI, AWS, robotics & drones
-- ⚡ **Why so many repos?** — they're playgrounds: I learn by building things end-to-end
-- 📫 **More about me** — [pcnslt.github.io/my-portfolio](https://pcnslt.github.io/my-portfolio/)
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/stats-narrow-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/stats-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.svg">
+  <img width="100%" src="assets/stats-light.svg" alt="Contribution totals for the past year and my public repositories by main language">
+</picture>
 
-### 🧰 Tech I Build With
-
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Angular](https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
-
-### 🚀 Currently Exploring
-
-![AI / LLMs](https://img.shields.io/badge/AI_%2F_LLMs-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)
-![AWS](https://img.shields.io/badge/AWS_Cloud-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)
-![Robotics](https://img.shields.io/badge/Robotics-22314E?style=for-the-badge&logo=ros&logoColor=white)
-![Drones](https://img.shields.io/badge/Drones-1e293b?style=for-the-badge&logo=dji&logoColor=06b6d4)
-
-### 📊 GitHub Stats
-
-<div align="center">
-
-<img height="170" src="https://github-readme-stats.vercel.app/api?username=PCnslt&show_icons=true&theme=tokyonight&hide_border=true&count_private=true&include_all_commits=true" alt="stats"/>
-<img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=PCnslt&layout=compact&theme=tokyonight&hide_border=true&langs_count=8" alt="langs"/>
-
-<br/>
-
-<img src="https://github-readme-streak-stats.herokuapp.com/?user=PCnslt&theme=tokyonight&hide_border=true" alt="streak"/>
-
-</div>
-
-### 📈 Build Activity
-
-<div align="center">
-
-<img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=PCnslt&bg_color=0b1120&color=06b6d4&line=06b6d4&point=ffffff&area=true&area_color=1e3a8a&hide_border=true&custom_title=Commit%20Activity" alt="activity graph"/>
-
-</div>
-
-### 🛠️ Side Projects
-
-| Project | What it is |
-| --- | --- |
-| [🤖 openclaw-trading-system](https://github.com/PCnslt/openclaw-trading-system) | Self-learning trading AI — top-gainers prediction with LLMs & HuggingFace |
-| [📈 stock-market-data](https://github.com/PCnslt/stock-market-data) | Market-data pipeline that auto-collects 3×/day via GitHub Actions |
-| [⚙️ trading-system-backend](https://github.com/PCnslt/trading-system-backend) | Java / Spring Boot trading engine — my Java playground |
-| [🖥️ trading-system-frontend](https://github.com/PCnslt/trading-system-frontend) | Angular / TypeScript trading dashboard |
-
----
-
-<div align="center">
-  <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:06b6d4,50:1e3a8a,100:0b1120&height=120&section=footer" alt="footer"/>
-</div>
+<sub>These graphics are drawn by [a script in this repo](scripts/build_profile.py) and refreshed every day.</sub>
